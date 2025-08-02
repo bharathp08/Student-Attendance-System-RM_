@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Student Dashboard | Smart Attendance</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Roboto font -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+  <!-- Chart.js for analytics graph -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      font-family: 'Roboto', Arial, sans-serif;
+      margin: 0;
+      background: linear-gradient(135deg, #efe7fd 0%, #e2fdff 100%);
+      min-height: 100vh;
+      color: #23223a;
+    }
+    .dashboard-wrap {
+      max-width: 960px;
+      margin: 2.5em auto;
+      background: #fff;
+      border-radius: 28px;
+      box-shadow: 0 8px 40px #6849c736, 0 1.5px 8px #b1f3ef33;
+      padding: 2.2em 2.3em 2.2em 2.3em;
+      display: flex;
+      flex-direction: column;
+      gap: 2.2em;
+    }
+    .header-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 18px;
+      border-bottom: 1px solid #eee;
+    }
+    .system-title {
+      font-size: 1.4em;
+      font-weight: 700;
+      color: #6f46ee;
+      letter-spacing: 1.5px;
+      text-shadow: 0 2px 15px #c3b2fc60;
+      display: flex;
+      align-items: center;
+    }
+    .system-title svg {
+      margin-right: 8px;
+    }
+    .profile-group {
+      display: flex;
+      align-items: center;
+      gap: 0.85em;
+      position: relative;
+    }
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      background: linear-gradient(135deg, #9f84fa, #41d6e6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6em;
+      color: #fff;
+      font-weight: 500;
+    }
+    .profile-info {
+      line-height: 1.18;
+      color: #554f96;
+      font-size: 0.95em;
+      display: flex;
+      flex-direction: column;
+    }
+    .profile-name {
+      font-weight: 700;
+      color: #403199;
+    }
+    .dropdown {
+      margin-left: 0.5em;
+      background: #fff;
+      border: 1px solid #eee;
+      border-radius: 7px;
+      box-shadow: 0 2px 12px #5d49a933;
+      padding: 0.5em 0.8em;
+      font-size: 0.99em;
+      position: absolute;
+      top: 100%;
+      right: 0;
+      display: none;
+    }
+    .dropdown.visible {
+      display: block;
+      z-index: 5;
+    }
+    .dropdown button {
+      padding: 0.3em 1em;
+      border: none;
+      background: none;
+      font: inherit;
+      cursor: pointer;
+      color: #5a42b6;
+      width: 100%;
+      text-align: left;
+    }
+    .main-content-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2.3em;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+    .attendance-card {
+      background: linear-gradient(120deg, #e1e0fa 65%, #e0fcff 100%);
+      border-radius: 20px;
+      box-shadow: 0 4px 24px #865ded10;
+      padding: 2em 2em 1.8em 2em;
+      min-width: 300px;
+      flex: 1 1 335px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .attendance-cta {
+      font-size: 1.15em;
+      font-weight: 600;
+      color: #6957e7;
+      margin-bottom: 1.17em;
+      letter-spacing: .3px;
+    }
+    .mark-btn {
+      font-size: 1.15em;
+      padding: 1em 2.6em;
+      font-weight: 700;
+      border-radius: 11px;
+      border: none;
+      background: linear-gradient(88deg, #6e6dfa 60%, #41d6e6 100%);
+      color: #fff;
+      box-shadow: 0 4px 28px #865ded21;
+      cursor: pointer;
+      margin-bottom: 1.1em;
+      transition: background 0.16s, box-shadow 0.2s;
+    }
+    .mark-btn:disabled { background: #bdb1f8; color: #fff; box-shadow: none; cursor: not-allowed;}
+    .feedback {
+      font-size: 1.07em;
+      margin-top: 1.13em;
+      color: #34b37c;
+      font-weight: 600;
+      min-height: 2em;
+      transition: color 0.2s;
+      text-align: center;
+    }
+    .option-row {
+      margin-top: 1em;
+      display: flex;
+      gap: 0.8em;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .opt-btn {
+      background: #ece7fe;
+      color: #6d54e8;
+      border: none;
+      border-radius: 7px;
+      padding: 0.49em 1.1em;
+      font-weight: 500;
+      cursor: pointer;
+      font-size: 1em;
+      box-shadow: 0 1.5px 7px #7b6ae608;
+      transition: background 0.14s;
+    }
+    .opt-btn:hover { background: #d6effe; }
+    .analytics-card {
+      background: linear-gradient(120deg, #f3f5fe 60%, #e0fcff 100%);
+      border-radius: 20px;
+      box-shadow: 0 4px 24px #49bde81c;
+      padding: 2em 2em 2.3em 2em;
+      min-width: 340px;
+      flex: 3 1 470px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .analytics-title {
+      font-size: 1.15em;
+      font-weight: 700;
+      color: #4441a0;
+      margin-bottom: 0.3em;
+      letter-spacing: 1px;
+      text-align: center;
+    }
+    .chart-container {
+      width: 100%;
+      max-width: 440px;
+      min-height: 210px;
+      margin-top: 0.9em;
+      margin-bottom: 1em;
+      background: #fff;
+      border-radius: 13px;
+      box-shadow: 0 2px 15px #d1cfcf1e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.1em 0.1em 1em 0.1em;
+    }
+    .stats-row {
+      width: 100%;
+      margin-top: .7em;
+      text-align: center;
+      color: #2ab991;
+      font-weight: 500;
+      font-size: 1.13em;
+    }
+    @media (max-width: 900px) {
+      .dashboard-wrap {padding: 1.1em 0.3em;}
+      .main-content-row { flex-direction: column; gap:1.2em;}
+      .attendance-card, .analytics-card { min-width: unset;}
+    }
+    @media (max-width: 570px) {
+      .dashboard-wrap { max-width: unset;padding:0.5em;}
+      .header-bar { flex-direction: column; align-items:flex-start;}
+      .main-content-row, .attendance-card, .analytics-card, .chart-container { padding: 0.5em;}
+      .system-title { font-size: 1em;}
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard-wrap">
+    <div class="header-bar">
+      <div class="system-title">
+        <!-- Optionally add a logo SVG -->
+        <svg width="28" height="28" fill="none" style="vertical-align: middle;">
+          <rect rx="7" width="28" height="28" fill="#6f46ee"/>
+          <text x="14" y="19" text-anchor="middle" fill="#fff" font-size="15" font-family="Roboto" font-weight="bold">ST</text>
+        </svg>
+        Smart Student Attendance
+      </div>
+      <div class="profile-group" id="profileGroup">
+        <div class="avatar">ST</div>
+        <div class="profile-info">
+          <div class="profile-name">Sam Student</div>
+          <div>sam.student@college.edu</div>
+        </div>
+        <button id="dropdownBtn" style="background:none;border:none;padding:0 8px;cursor:pointer;font-size:1.34em;color:#8375ea;" title="Menu">&#x22EE;</button>
+        <div class="dropdown" id="profileDropdown">
+          <button onclick="alert('Settings coming soon!')">Settings</button>
+          <button onclick="location.href='index.html'">Logout</button>
+        </div>
+      </div>
+    </div>
+    <div class="main-content-row">
+      <div class="attendance-card">
+        <div class="attendance-cta">Need to mark your daily attendance?</div>
+        <button class="mark-btn" id="markAttendanceBtn">Mark Attendance</button>
+        <div class="feedback" id="feedbackMsg"></div>
+        <div class="option-row">
+          <button class="opt-btn" onclick="alert('Feature coming soon!')">Attendance History</button>
+          <button class="opt-btn" onclick="alert('Export coming soon!')">Download Report</button>
+        </div>
+      </div>
+      <div class="analytics-card">
+        <div class="analytics-title">Attendance Analytics - This Month</div>
+        <div class="chart-container">
+          <canvas id="attendanceChart" height="160"></canvas>
+        </div>
+        <div class="stats-row" id="analyticsSummary">You’ve attended 86% of days this month.</div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Dropdown menu for profile
+    document.getElementById('dropdownBtn').onclick = function(e) {
+      const menu = document.getElementById('profileDropdown');
+      menu.classList.toggle('visible');
+      document.addEventListener('click', function listener(ev){
+        if(!menu.contains(ev.target) && ev.target !== e.target){
+          menu.classList.remove('visible');
+          document.removeEventListener('click', listener);
+        }
+      });
+    };
+
+    // Mark attendance logic (UI only)
+    document.getElementById('markAttendanceBtn').addEventListener('click', function() {
+      const feedback = document.getElementById('feedbackMsg');
+      feedback.textContent = "Attendance marked successfully!";
+      feedback.style.color = "#39b37c";
+      this.disabled = true;
+      this.textContent = "Marked";
+    });
+
+    // Analytics data – replace with real backend data in production!
+    // Example: showing attended (green) vs missed (grey) days for one month (e.g., 31 days)
+    const attendanceData = [
+      1,1,1,0,1,1,1,1,0,1,1,0,1,1,1,1,1,0,1,1,1,1,1,0,1,1,0,1,1,1,1 // 1 = present, 0 = absent
+    ];
+    const labels = Array(attendanceData.length).fill(0).map((_,i)=> (i+1).toString());
+    const ctx = document.getElementById('attendanceChart').getContext('2d');
+    const attended = attendanceData.filter(d=>d===1).length;
+    const percent = Math.round((attended/attendanceData.length)*100);
+    document.getElementById('analyticsSummary').textContent = `You’ve attended ${percent}% of days this month.`;
+    new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [{
+          label: 'Attendance',
+          data: attendanceData,
+          backgroundColor: attendanceData.map(val=> val ? '#6e6dfa' : '#d2d2df'),
+          borderRadius: 8
+        }]
+      },
+      options: {
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#888', font: { family:'Roboto', weight:500 }}
+          },
+          y: {
+            grid: { color: '#edeaf9' },
+            beginAtZero: true,
+            max:1,
+            ticks: { stepSize:1, callback: y=>y? "Present":"Absent", color:'#888', font:{ family:'Roboto', weight: 700}}
+          }
+        },
+        responsive: true,
+        maintainAspectRatio: false
+      }
+    });
+  </script>
+</body>
+</html>
